@@ -39,6 +39,8 @@ tools:
     # GitHub classifies renovate[bot] as author_association CONTRIBUTOR, so its PRs count as "unapproved" and would be filtered out. trusted-users raises only this account to "approved" and keeps the global level. Caveat: the agent reads Renovate PR bodies, which contain third-party release notes.
     trusted-users:
       - "renovate[bot]"
+      # The agent counts its own earlier comments (see the procedure). Without this its comments count as "unapproved", the MCP gateway hides them and the check fails with report_incomplete.
+      - "renovate-repair[bot]"
   bash:
     # With a restricted allowlist every part of a compound command (;, &&, pipes, subshells) is checked on its own, and one disallowed part denies the whole command. git log and git diff are read-only and not enabled by push-to-pull-request-branch.
     - "git log:*"
