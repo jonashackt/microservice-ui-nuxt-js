@@ -49,7 +49,7 @@ safe-outputs:
   # Service identity "renovate-repair" (GitHub App). Pushes with the default GITHUB_TOKEN start no workflow runs, a push with the App token does, so the fix commit itself starts CI. The client-id is public, only the private key is a secret. No "repositories" field: the minted token is limited to the repo the workflow runs in.
   github-app:
     client-id: "Iv23li50gy9aPrpDllkM"
-    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    private-key: ${{ secrets.GHAPP_PRIVATE_KEY }}
   push-to-pull-request-branch:
     # "none" removes the GH_AW_CI_TRIGGER_TOKEN PAT fallback: no extra empty "ci: trigger checks" commit authored by a person (which also made Renovate mark the PR as edited).
     github-token-for-extra-empty-commit: none
