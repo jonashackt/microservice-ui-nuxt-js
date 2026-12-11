@@ -25,9 +25,9 @@ jobs:
         working-directory: ./deployment
 
       # Catches breaking Pulumi API changes from dependency updates without needing cloud credentials.
-      # deployment/ has no TypeScript of its own, so this uses the one from the root project.
       - name: Typecheck Pulumi program
-        run: npx --no-install tsc --noEmit -p deployment
+        run: npx --no-install tsc --noEmit
+        working-directory: ./deployment
 
       - name: Run tests 🧪
         run: npm run test
