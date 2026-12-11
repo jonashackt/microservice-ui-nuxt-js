@@ -1,0 +1,45 @@
+---
+name: renovate-repair
+description: Repair red Renovate pull requests
+on:
+  bots: ["renovate[bot]"]
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: ["renovate/**"]
+if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+concurrency:
+  group: "gh-aw-${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.run_id }}-${{ github.event.workflow_run.conclusion }}"
+  cancel-in-progress: true
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+timeout-minutes: 15
+engine:
+  id: claude
+  model-catalog: false
+  env:
+    ANTHROPIC_BASE_URL: https://router.eu.requesty.ai
+network:
+  allowed:
+    - node
+tools:
+  bash:
+    - "npm:*"
+    - "node:*"
+skills:
+  - jonashackt/renovate-repair/skills/dependency-upgrade-repair@v1
+imports:
+  - uses: jonashackt/renovate-repair/shared/renovate-repair.md@v1
+    with:
+      stack: npm
+      build_cmd: npm install && npm run test && npm run build
+      app_description: a Nuxt 3 application
+      protected_excludes: ["/package.json", "/package-lock.json"]
+---
+
+# Renovate repair
+
+Repair the failing Renovate pull request as described in the imported instructions.
