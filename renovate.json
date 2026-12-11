@@ -10,5 +10,14 @@
   ],
   "major": {
     "automerge": false
-  }
+  },
+  "packageRules": [
+    {
+      "description": "Pulumi updates are only covered by a typecheck in ci, not by a deployment, so merge them by hand",
+      "matchFileNames": [
+        "deployment/**"
+      ],
+      "automerge": false
+    }
+  ]
 }
