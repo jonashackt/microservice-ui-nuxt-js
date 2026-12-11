@@ -369,11 +369,15 @@ jobs:
 
             This workflow runs when the CI workflow has completed with a failure on a `renovate/**` branch. Find the open pull request for the workflow run's head branch.
 
-            1. Determine what was updated and whether it is a patch, minor or major bump.
-            2. Reproduce the failure with `npm install && npm run test && npm run build` and read the log. Run every command on its own: a chain with `;`, `&&` or a subshell is denied as a whole if any part is not allowed. If the build command is a chain, split it into its parts and run them one by one.
-            3. Apply the smallest fix and push it to the pull request branch with `push_to_pull_request_branch`, always passing the pull request's number as `pull_request_number` (there is no triggering pull request in this run). Never remove, disable or weaken tests. The push starts a new CI run. If it fails again, this workflow runs again.
-            4. Make at most 2 repair attempts per pull request. Count earlier fix commits on the branch that are not authored by `renovate[bot]`. After 2 attempts, or when the cause is beyond what you can determine from the log and the release notes, do not guess: leave a review comment on the relevant diff line stating the exact failing command or error and what you tried.
-            5. If the build is not failing, or the pull request is not an update you can improve, call `noop`.
+            1. Before anything else, check what you already did on this pull request. Read its issue comments and review comments and look at the ones authored by the bot `renovate-repair[bot]`. Do not count commits: Renovate rebases its branch when it conflicts and drops your earlier fix commits, but your comments stay. A comment that starts with "Commit pushed" is one earlier repair attempt. Any other comment of yours is an earlier escalation.
+               - If you escalated before, call `noop`. A human has already been told, do not comment again.
+               - If there are already 2 repair attempts, do not reproduce the build and do not push. Leave one review comment on the bumped line in the manifest saying that 2 earlier fixes did not hold (for example because Renovate rebased the branch), then stop.
+               - Otherwise continue.
+            2. Determine what was updated and whether it is a patch, minor or major bump.
+            3. Reproduce the failure with `npm install && npm run test && npm run build` and read the log. Run every command on its own: a chain with `;`, `&&` or a subshell is denied as a whole if any part is not allowed. If the build command is a chain, split it into its parts and run them one by one.
+            4. Apply the smallest fix and push it to the pull request branch with `push_to_pull_request_branch`, always passing the pull request's number as `pull_request_number` (there is no triggering pull request in this run). Never remove, disable or weaken tests. The push starts a new CI run. If it fails again, this workflow runs again.
+            5. If the cause is beyond what you can determine from the log and the release notes, do not guess: leave a review comment on the relevant diff line stating the exact failing command or error and what you tried.
+            6. If the build is not failing, or the pull request is not an update you can improve, call `noop`.
 
             ## Constraints
 
