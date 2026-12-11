@@ -62,6 +62,8 @@ safe-outputs:
       exclude: ${{ github.aw.import-inputs.protected_excludes }}
   create-pull-request-review-comment:
     max: 10
+    # Same reason as the push target: there is no triggering pull request on workflow_run, with the default target the comment is silently skipped ("Not in pull request context"). The agent names the PR via pull_request_number.
+    target: "*"
 ---
 
 # Renovate repair
@@ -83,7 +85,7 @@ This workflow runs when the CI workflow has completed with a failure on a `renov
 2. Determine what was updated and whether it is a patch, minor or major bump.
 3. Reproduce the failure with `${{ github.aw.import-inputs.build_cmd }}` and read the log. Run every command on its own: a chain with `;`, `&&` or a subshell is denied as a whole if any part is not allowed. If the build command is a chain, split it into its parts and run them one by one.
 4. Apply the smallest fix and push it to the pull request branch with `push_to_pull_request_branch`, always passing the pull request's number as `pull_request_number` (there is no triggering pull request in this run). Never remove, disable or weaken tests. The push starts a new CI run. If it fails again, this workflow runs again.
-5. If the cause is beyond what you can determine from the log and the release notes, do not guess: leave a review comment on the relevant diff line stating the exact failing command or error and what you tried.
+5. If the cause is beyond what you can determine from the log and the release notes, do not guess: leave a review comment on the relevant diff line stating the exact failing command or error and what you tried. Always pass the pull request's number as `pull_request_number` to the comment tool as well.
 6. If the build is not failing, or the pull request is not an update you can improve, call `noop`.
 
 ## Constraints
