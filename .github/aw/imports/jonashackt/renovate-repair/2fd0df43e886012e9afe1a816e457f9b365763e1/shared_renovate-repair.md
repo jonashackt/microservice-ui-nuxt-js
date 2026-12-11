@@ -88,6 +88,9 @@ This workflow runs when the CI workflow has completed with a failure on a `renov
 
 ## Constraints
 
+- Always finish with exactly one outcome: a pushed fix, an escalation review comment, or `noop`. A run that ends without one wastes its cost and tells nobody anything.
+- Time-box the work. If you have no tested fix after about 8 minutes of debugging, stop and escalate with what you found, do not keep digging.
+- Never modify files under `node_modules/` or any other installed or generated code to debug a failure. Read the log and the package's release notes instead.
 - Bot `GITHUB_TOKEN` reviews cannot approve, use comments only.
 - Never push to branches of pull requests that are not authored by Renovate.
 - Never merge pull requests.
