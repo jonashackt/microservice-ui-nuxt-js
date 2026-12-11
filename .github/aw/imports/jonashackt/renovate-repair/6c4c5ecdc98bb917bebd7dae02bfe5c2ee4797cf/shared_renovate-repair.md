@@ -1,0 +1,90 @@
+---
+# Shared part of the Renovate-repair agent. No "on:", "permissions:", "engine:" or "skills:" here: the consuming repo keeps those in its thin workflow (see README), gh-aw cannot import them.
+import-schema:
+  stack:
+    type: string
+    required: true
+    description: "Comma separated list of stacks that matches a file in the skill's references/ folder, e.g. npm, maven, or maven,npm"
+  build_cmd:
+    type: string
+    required: true
+    description: "The command CI runs to build and test the project. The agent uses it to reproduce the failure."
+  app_description:
+    type: string
+    required: true
+    description: "One short phrase describing the project, e.g. 'a Nuxt 3 application'"
+  protected_excludes:
+    type: array
+    items:
+      type: string
+    required: true
+    description: "Files the agent may change although gh-aw protects them by default, e.g. /package.json, /package-lock.json"
+
+# Check out the branch of the failed run: workflow_run jobs run on the default branch, so without this the agent only sees main and cannot reproduce the failure or push a fix. fetch-depth 0 because push-to-pull-request-branch compares origin/<branch>..<branch> and needs the history.
+checkout:
+  ref: ${{ github.event.workflow_run.head_branch }}
+  fetch-depth: 0
+
+# The consumer adds the ecosystem its build needs (e.g. node) in its own network.allowed, gh-aw unions the lists.
+network:
+  allowed:
+    - defaults
+    - router.eu.requesty.ai
+
+tools:
+  github:
+    toolsets: [repos, issues, pull_requests]
+    # The MCP gateway hides everything below this integrity level from the agent
+    min-integrity: approved
+    # GitHub classifies renovate[bot] as author_association CONTRIBUTOR, so its PRs count as "unapproved" and would be filtered out. trusted-users raises only this account to "approved" and keeps the global level. Caveat: the agent reads Renovate PR bodies, which contain third-party release notes.
+    trusted-users:
+      - "renovate[bot]"
+  bash:
+    # With a restricted allowlist every part of a compound command (;, &&, pipes, subshells) is checked on its own, and one disallowed part denies the whole command. git log and git diff are read-only and not enabled by push-to-pull-request-branch.
+    - "git log:*"
+    - "git diff:*"
+    # The consumer adds the commands its build needs (e.g. npm:*) in its own tools.bash, gh-aw concatenates the lists.
+
+safe-outputs:
+  # Service identity "renovate-repair" (GitHub App). Pushes with the default GITHUB_TOKEN start no workflow runs, a push with the App token does, so the fix commit itself starts CI. The client-id is public, only the private key is a secret. No "repositories" field: the minted token is limited to the repo the workflow runs in.
+  github-app:
+    client-id: "Iv23li50gy9aPrpDllkM"
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+  push-to-pull-request-branch:
+    # "none" removes the GH_AW_CI_TRIGGER_TOKEN PAT fallback: no extra empty "ci: trigger checks" commit authored by a person (which also made Renovate mark the PR as edited).
+    github-token-for-extra-empty-commit: none
+    # The default target "triggering" needs a pull request event, there is none on workflow_run. "*" lets the agent name the PR via pull_request_number. Since "*" accepts any PR, required-author restricts pushes to PRs opened by the Renovate app before any branch write.
+    target: "*"
+    required-author: app/renovate
+    # gh-aw blocks agent changes to dependency files, .github/ and .claude/ by default (supply-chain protection). Only the files the consumer names are unlocked.
+    protected-files:
+      policy: request-review
+      exclude: ${{ github.aw.import-inputs.protected_excludes }}
+  create-pull-request-review-comment:
+    max: 10
+---
+
+# Renovate repair
+
+You repair pull requests in this repository, which is ${{ github.aw.import-inputs.app_description }}. CI builds and tests it with `${{ github.aw.import-inputs.build_cmd }}`. Your main job is to **keep dependencies up to date for the maintainer**: Renovate opens and merges the update pull requests itself. You never merge. You only make a broken Renovate pull request green, and only report if you really do not know what to do. Because Renovate may merge major bumps too, read the release notes of a major update before you fix it and keep the fix minimal.
+
+## Skill
+
+Use the installed skill `dependency-upgrade-repair`. Its procedure applies to every stack, and it points to a reference file per stack. This repository's stack: `${{ github.aw.import-inputs.stack }}`. Read the matching file in the skill's `references/` folder. If a change touches `.github/workflows/`, read `references/github-actions.md` as well.
+
+## Procedure
+
+This workflow runs when the CI workflow has completed with a failure on a `renovate/**` branch. Find the open pull request for the workflow run's head branch.
+
+1. Determine what was updated and whether it is a patch, minor or major bump.
+2. Reproduce the failure with `${{ github.aw.import-inputs.build_cmd }}` and read the log. Run every command on its own: a chain with `;`, `&&` or a subshell is denied as a whole if any part is not allowed. If the build command is a chain, split it into its parts and run them one by one.
+3. Apply the smallest fix and push it to the pull request branch with `push_to_pull_request_branch`, always passing the pull request's number as `pull_request_number` (there is no triggering pull request in this run). Never remove, disable or weaken tests. The push starts a new CI run. If it fails again, this workflow runs again.
+4. Make at most 2 repair attempts per pull request. Count earlier fix commits on the branch that are not authored by `renovate[bot]`. After 2 attempts, or when the cause is beyond what you can determine from the log and the release notes, do not guess: leave a review comment on the relevant diff line stating the exact failing command or error and what you tried.
+5. If the build is not failing, or the pull request is not an update you can improve, call `noop`.
+
+## Constraints
+
+- Bot `GITHUB_TOKEN` reviews cannot approve, use comments only.
+- Never push to branches of pull requests that are not authored by Renovate.
+- Never merge pull requests.
+- Never touch `.github/`. If a GitHub Actions bump breaks the build, escalate with a review comment.
