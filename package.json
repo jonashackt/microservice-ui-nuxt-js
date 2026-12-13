@@ -16,9 +16,10 @@
     "@vue/test-utils": "2.6.0",
     "element-plus": "2.14.9",
     "happy-dom": "21.0.4",
-    "nuxt": "3.17.7",
+    "nuxt": "3.21.11",
+    "oxc-parser": "0.143.0",
     "playwright-core": "1.66.0",
-    "vitest": "3.2.7",
+    "vitest": "4.1.12",
     "vue": "3.5.47",
     "vue-router": "4.6.5"
   }
