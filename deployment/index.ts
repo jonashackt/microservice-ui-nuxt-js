@@ -19,12 +19,8 @@ const bucketOwnershipControls = new aws.s3.BucketOwnershipControls("bucketOwners
     },
 });
 
-const bucketAclV2 = new aws.s3.BucketAclV2("bucketAclV2", {
-    bucket: nuxtBucket.id,
-    acl: "public-read",
-}, {
-    dependsOn: [bucketOwnershipControls],
-});
+// No bucket ACL on purpose: the objects get public-read through "aws s3 sync --acl public-read" (ownership ObjectWriter),
+// and BucketAclV2 failed with MissingSecurityHeader on its update after every provider version change.
 
 // We need to use the BucketWebsiteConfigurationV2 with the new AWS S3 API
 const websiteConf = new aws.s3.BucketWebsiteConfigurationV2("websiteConf", {
