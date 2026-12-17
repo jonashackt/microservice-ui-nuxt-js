@@ -10,9 +10,15 @@
   ],
   "packageRules": [
     {
-      "description": "Pulumi updates are only covered by a typecheck in ci, not by a deployment, so merge them by hand",
+      "description": "Majors of the Pulumi project are only covered by a typecheck in ci, merge them by hand. Minor and patch updates merge on a green ci, the deployment on main follows.",
       "matchFileNames": [
         "deployment/**"
+      ],
+      "matchManagers": [
+        "npm"
+      ],
+      "matchUpdateTypes": [
+        "major"
       ],
       "automerge": false
     }
