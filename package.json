@@ -14,7 +14,7 @@
     "@element-plus/nuxt": "1.2.1",
     "@nuxt/test-utils": "4.5.0",
     "@vue/test-utils": "2.6.0",
-    "element-plus": "2.14.9",
+    "element-plus": "2.14.10",
     "happy-dom": "21.0.4",
     "nuxt": "4.7.1",
     "oxc-parser": "0.163.0",
